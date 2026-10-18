@@ -1,7 +1,7 @@
 package me.lokspel.spawnauth;
 
 import dev.faststats.ErrorTracker;
-import me.lokspel.spawnauth.config.MainConfig;
+import me.lokspel.spawnauth.database.DatabaseType;
 import me.lokspel.spawnauth.events.OnPlayerJoinEvent;
 import me.lokspel.spawnauth.events.OnPlayerQuitEvent;
 import me.lokspel.spawnauth.events.OnPlayerRespawnEvent;
@@ -65,9 +65,9 @@ public final class SpawnAuth extends JavaPlugin {
             return;
         }
 
-        foliaLib = new FoliaLib(this);
+        saveDefaultConfig();
 
-        MainConfig config = new MainConfig(this);
+        foliaLib = new FoliaLib(this);
 
         String provider = getProvider();
         if (provider == null) {
@@ -79,23 +79,24 @@ public final class SpawnAuth extends JavaPlugin {
         int pluginId = 33136;
         Metrics metrics = new Metrics(this, pluginId);
         metrics.addCustomChart(new SimplePie("auth_provider", () -> provider));
-        metrics.addCustomChart(new SimplePie("database_type", config.database().getType()::name));
+        metrics.addCustomChart(new SimplePie("database_type", () -> DatabaseType.fromString(getConfig().getString("database.type", "sqlite")).name()));
 
         // FastStats
         fastStatsContext.ready();
 
-        saveHelper = initSaveHelper(config);
+        saveHelper = initSaveHelper();
         if (saveHelper == null) {
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
-        gameHelper = new GameHelper(this, config.limbo(), saveHelper);
+        gameHelper = new GameHelper(this, saveHelper);
 
-        String loginMode = config.limbo().getLoginSpawnMode();
-        String registerMode = config.limbo().getRegisterSpawnMode();
+        String loginMode = getConfig().getString("login.spawn-mode", "vanilla");
+        String registerMode = getConfig().getString("register.spawn-mode", "vanilla");
 
-        if (config.limbo().usesFixedSpawn()) {
-            if (new LimboWorldManager(this, gameHelper, config.limbo()).createLimboWorld() == null) {
+        boolean usesFixedSpawn = "fixed".equalsIgnoreCase(loginMode) || "fixed".equalsIgnoreCase(registerMode);
+        if (usesFixedSpawn) {
+            if (new LimboWorldManager(this, gameHelper).createLimboWorld() == null) {
                 LogHelper.LOGGER.severe("Unable to load the limbo world.");
                 getServer().getPluginManager().disablePlugin(this);
                 return;
@@ -157,13 +158,13 @@ public final class SpawnAuth extends JavaPlugin {
         return foliaLib;
     }
 
-    private SaveHelper initSaveHelper(MainConfig config) {
-        boolean cache = config.database().useCache();
-        String loginMode = config.limbo().getLoginSpawnMode();
-        String registerMode = config.limbo().getRegisterSpawnMode();
+    private SaveHelper initSaveHelper() {
+        boolean cache = getConfig().getBoolean("database.cache", true);
+        String loginMode = getConfig().getString("login.spawn-mode", "vanilla");
+        String registerMode = getConfig().getString("register.spawn-mode", "vanilla");
 
         try {
-            Database database = Database.create(libraryManager, config.database(), cache);
+            Database database = Database.create(libraryManager, this, cache);
             return SaveHelper.create(database, cache, loginMode, registerMode);
         } catch (Exception e) {
             if (cache) {

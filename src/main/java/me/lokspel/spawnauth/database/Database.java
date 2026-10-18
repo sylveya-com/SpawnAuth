@@ -2,10 +2,13 @@ package me.lokspel.spawnauth.database;
 
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
-import me.lokspel.spawnauth.config.section.DatabaseSection;
+import me.lokspel.spawnauth.SpawnAuth;
 import me.lokspel.spawnauth.database.connection.ConnectionProvider;
 import me.lokspel.spawnauth.database.repository.SavedLocationRepository;
 import me.whereareiam.attache.LibraryManager;
+import org.bukkit.configuration.file.FileConfiguration;
+
+import java.io.File;
 import java.sql.DriverManager;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -25,8 +28,8 @@ public final class Database implements AutoCloseable {
         this.savedLocationRepository = new SavedLocationRepository(connectionProvider, tablePrefix, executor, isSqlite);
     }
 
-    public static Database forSQLite(DatabaseSection section, String tablePrefix) {
-        String url = "jdbc:sqlite:" + section.getDatabaseFile().getAbsolutePath();
+    public static Database forSQLite(SpawnAuth plugin, String tablePrefix) {
+        String url = "jdbc:sqlite:" + new File(plugin.getDataFolder(), "SpawnAuth.db").getAbsolutePath();
 
         return new Database(
                 () -> DriverManager.getConnection(url),
@@ -37,42 +40,44 @@ public final class Database implements AutoCloseable {
         );
     }
 
-    public static Database forMySQL(DatabaseSection section) {
-        String url = "jdbc:mysql://" + section.getMySqlHost() + ":" + section.getMySqlPort()
-                + "/" + section.getMySqlDatabase() + "?" + section.getMySqlUrlParameters();
+    public static Database forMySQL(SpawnAuth plugin) {
+        FileConfiguration config = plugin.getConfig();
+        String url = "jdbc:mysql://" + config.getString("database.mysql.host", "localhost") + ":" + config.getInt("database.mysql.port", 3306)
+                + "/" + config.getString("database.mysql.database", "spawnauth") + "?" + config.getString("database.mysql.url-parameters", "useSSL=false&allowPublicKeyRetrieval=true");
 
-        HikariConfig config = new HikariConfig();
-        config.setJdbcUrl(url);
-        config.setUsername(section.getMySqlUser());
-        config.setPassword(section.getMySqlPassword());
-        config.setMaximumPoolSize(section.getMaxPoolSize());
-        config.setConnectionTimeout(section.getConnectionTimeoutMs());
-        config.setPoolName("spawnauth-mysql");
+        HikariConfig hikariConfig = new HikariConfig();
+        hikariConfig.setJdbcUrl(url);
+        hikariConfig.setUsername(config.getString("database.mysql.user", "root"));
+        hikariConfig.setPassword(config.getString("database.mysql.password", ""));
+        hikariConfig.setMaximumPoolSize(config.getInt("database.pool.max-pool-size", 10));
+        hikariConfig.setConnectionTimeout(config.getLong("database.pool.connection-timeout-ms", 30000));
+        hikariConfig.setPoolName("spawnauth-mysql");
 
-        HikariDataSource dataSource = new HikariDataSource(config);
+        HikariDataSource dataSource = new HikariDataSource(hikariConfig);
 
         return new Database(
                 dataSource::getConnection,
                 dataSource,
-                section.getTablePrefix(),
-                Executors.newFixedThreadPool(Math.max(section.getMaxPoolSize(), 1)),
+                config.getString("database.table-prefix", "spawnauth"),
+                Executors.newFixedThreadPool(Math.max(config.getInt("database.pool.max-pool-size", 10), 1)),
                 false
         );
     }
 
-    public static Database create(LibraryManager libraryManager, DatabaseSection section, boolean cacheEnabled) {
-        return switch (section.getType()) {
+    public static Database create(LibraryManager libraryManager, SpawnAuth plugin, boolean cacheEnabled) {
+        DatabaseType type = DatabaseType.fromString(plugin.getConfig().getString("database.type", "sqlite"));
+        return switch (type) {
             case SQLITE -> {
                 if (libraryManager != null) {
                     libraryManager.loadGroups("sqlite");
                 }
-                yield forSQLite(section, section.getTablePrefix());
+                yield forSQLite(plugin, plugin.getConfig().getString("database.table-prefix", "spawnauth"));
             }
             case MYSQL -> {
                 if (libraryManager != null) {
                     libraryManager.loadGroups("mysql");
                 }
-                yield forMySQL(section);
+                yield forMySQL(plugin);
             }
             case NONE -> {
                 if (!cacheEnabled) {

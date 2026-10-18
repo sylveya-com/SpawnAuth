@@ -1,7 +1,6 @@
 package me.lokspel.spawnauth.world;
 
 import me.lokspel.spawnauth.SpawnAuth;
-import me.lokspel.spawnauth.config.section.LimboSection;
 import me.lokspel.spawnauth.helpers.GameHelper;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -12,17 +11,15 @@ import me.lokspel.spawnauth.util.ReflectionUtil;
 public class LimboWorldManager {
     private final SpawnAuth plugin;
     private final GameHelper gameHelper;
-    private final LimboSection config;
 
-    public LimboWorldManager(SpawnAuth plugin, GameHelper gameHelper, LimboSection config) {
+    public LimboWorldManager(SpawnAuth plugin, GameHelper gameHelper) {
         this.plugin = plugin;
         this.gameHelper = gameHelper;
-        this.config = config;
     }
 
     public World createLimboWorld() {
-        requireWorld(config.getOverworldName());
-        return requireWorld(config.getGenerationWorldName());
+        requireWorld(plugin.getConfig().getString("worlds.overworld", "world"));
+        return requireWorld(plugin.getConfig().getString("fixed.world", "limbo"));
     }
 
     private World requireWorld(String worldName) {
@@ -32,7 +29,7 @@ public class LimboWorldManager {
             return world;
         }
 
-        if (!config.isGenerateWorld()) {
+        if (!plugin.getConfig().getBoolean("fixed.create", false)) {
             LogHelper.LOGGER.warning(() -> "Limbo world '" + worldName + "' was not found. "
                     + "Create it manually or set limbo.create to true.");
             return null;
@@ -44,12 +41,12 @@ public class LimboWorldManager {
             return null;
         }
 
-        int spawnX = (int) config.getFixedSpawnX();
-        int spawnY = (int) config.getFixedSpawnY();
-        int spawnZ = (int) config.getFixedSpawnZ();
-        float spawnYaw = config.getFixedSpawnYaw();
-        float spawnPitch = config.getFixedSpawnPitch();
-        int platformRadius = config.getPlatformRadius();
+        int spawnX = (int) plugin.getConfig().getDouble("fixed.spawn.x", 7);
+        int spawnY = (int) plugin.getConfig().getDouble("fixed.spawn.y", 70);
+        int spawnZ = (int) plugin.getConfig().getDouble("fixed.spawn.z", 7);
+        float spawnYaw = (float) plugin.getConfig().getDouble("fixed.spawn.yaw", 0);
+        float spawnPitch = (float) plugin.getConfig().getDouble("fixed.spawn.pitch", 0);
+        int platformRadius = plugin.getConfig().getInt("fixed.platform-radius", 1);
 
         WorldCreator worldCreator = new WorldCreator(worldName);
         worldCreator.environment(World.Environment.NORMAL);

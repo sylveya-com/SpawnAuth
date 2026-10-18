@@ -1,7 +1,6 @@
 package me.lokspel.spawnauth.helpers;
 
 import me.lokspel.spawnauth.SpawnAuth;
-import me.lokspel.spawnauth.config.section.LimboSection;
 import me.lokspel.spawnauth.util.ReflectionUtil;
 import org.bukkit.*;
 import org.bukkit.entity.Player;
@@ -13,13 +12,11 @@ public class GameHelper {
     private static final Object RESPAWN_RADIUS_RULE = ReflectionUtil.gameRuleOrNull("RESPAWN_RADIUS", "SPAWN_RADIUS");
 
     private final SpawnAuth plugin;
-    private final LimboSection config;
     private final SaveHelper saveHelper;
     private Location authSpawnLocation;
 
-    public GameHelper(SpawnAuth plugin, LimboSection config, SaveHelper saveHelper) {
+    public GameHelper(SpawnAuth plugin, SaveHelper saveHelper) {
         this.plugin = plugin;
-        this.config = config;
         this.saveHelper = saveHelper;
     }
 
@@ -30,14 +27,21 @@ public class GameHelper {
 
         if ("fixed".equalsIgnoreCase(mode)) {
             if (authSpawnLocation == null) {
-                World world = Bukkit.getWorld(config.getGenerationWorldName());
+                World world = Bukkit.getWorld(plugin.getConfig().getString("fixed.world", "limbo"));
                 if (world == null) return null;
-                authSpawnLocation = new Location(world, config.getFixedSpawnX() + 0.5, config.getFixedSpawnY(), config.getFixedSpawnZ() + 0.5, config.getFixedSpawnYaw(), config.getFixedSpawnPitch());
+                authSpawnLocation = new Location(
+                        world,
+                        plugin.getConfig().getDouble("fixed.spawn.x", 7) + 0.5,
+                        plugin.getConfig().getDouble("fixed.spawn.y", 70),
+                        plugin.getConfig().getDouble("fixed.spawn.z", 7) + 0.5,
+                        (float) plugin.getConfig().getDouble("fixed.spawn.yaw", 0),
+                        (float) plugin.getConfig().getDouble("fixed.spawn.pitch", 0)
+                );
             }
             return authSpawnLocation.clone();
         }
 
-        World world = Bukkit.getWorld(config.getOverworldName());
+        World world = Bukkit.getWorld(plugin.getConfig().getString("worlds.overworld", "world"));
         if (world == null) return null;
         return getServerSpawnLocation(world);
     }
@@ -58,8 +62,8 @@ public class GameHelper {
 
     public boolean isInAuthWorld(Location location) {
         if (location == null || location.getWorld() == null) return false;
-        return location.getWorld().getName().equals(config.getOverworldName())
-                || location.getWorld().getName().equals(config.getGenerationWorldName());
+        return location.getWorld().getName().equals(plugin.getConfig().getString("worlds.overworld", "world"))
+                || location.getWorld().getName().equals(plugin.getConfig().getString("fixed.world", "limbo"));
     }
 
     public CompletableFuture<Boolean> teleport(Player player, Location location) {
