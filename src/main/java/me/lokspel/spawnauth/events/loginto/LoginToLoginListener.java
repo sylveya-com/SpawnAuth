@@ -16,7 +16,7 @@ public final class LoginToLoginListener {
     }
 
     public static void register(GameHelper gameHelper, String loginMode, String registerMode) {
-        EventManager eventManager = LoginTo.getEventManager();
+        EventManager eventManager = LoginTo.getApi().getEventManager();
 
         eventManager.register(PlayerRegistrationEvent.class,
                 event -> release(gameHelper, event.getPlayerUUID(), registerMode));

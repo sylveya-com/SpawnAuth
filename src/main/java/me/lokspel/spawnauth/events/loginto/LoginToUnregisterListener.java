@@ -14,7 +14,7 @@ public final class LoginToUnregisterListener {
     }
 
     public static void register(SaveHelper saveHelper) {
-        LoginTo.getEventManager().register(PlayerAccountDeletionEvent.class,
+        LoginTo.getApi().getEventManager().register(PlayerAccountDeletionEvent.class,
                 event -> save(saveHelper, event.getPlayerUUID()));
     }
 

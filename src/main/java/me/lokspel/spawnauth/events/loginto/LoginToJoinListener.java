@@ -1,6 +1,6 @@
 package me.lokspel.spawnauth.events.loginto;
 
-import com.github.yager400.loginto.common.players.Sessions;
+import com.github.yager400.loginto.api.LoginTo;
 import me.lokspel.spawnauth.SpawnAuth;
 import me.lokspel.spawnauth.helpers.AuthHelper;
 import me.lokspel.spawnauth.helpers.GameHelper;
@@ -29,7 +29,7 @@ public class LoginToJoinListener implements Listener {
     }
 
     private void checkSession(Player player) {
-        if (!player.isOnline() || !Sessions.isPlayerLogged(player.getUniqueId())) {
+        if (!player.isOnline() || !LoginTo.getApi().isPlayerLogged(player.getUniqueId())) {
             return;
         }
 

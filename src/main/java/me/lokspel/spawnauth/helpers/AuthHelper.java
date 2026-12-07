@@ -1,7 +1,6 @@
 package me.lokspel.spawnauth.helpers;
 
-import com.github.yager400.loginto.bukkit.LoginTo;
-import com.github.yager400.loginto.common.players.Sessions;
+import com.github.yager400.loginto.api.LoginTo;
 import com.lenis0012.bukkit.loginsecurity.LoginSecurity;
 import com.nickuc.login.api.nLoginAPI;
 import com.nickuc.login.api.types.Identity;
@@ -72,13 +71,10 @@ public final class AuthHelper {
 
             case "LoginTo" -> {
                 authCheck = player ->
-                        Sessions.isPlayerLogged(player.getUniqueId());
+                        LoginTo.getApi().isPlayerLogged(player.getUniqueId());
 
-                registeredCheck = player -> {
-                    var database = LoginTo.getDatabase();
-                    return database != null
-                            && database.databaseContainsPlayer(player.getUniqueId());
-                };
+                registeredCheck = player ->
+                        LoginTo.getApi().isPlayerRegistered(player.getUniqueId());
             }
         }
     }
