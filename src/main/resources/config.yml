@@ -28,9 +28,9 @@ fixed:
   # Exact spawn coordinates. Always used in "fixed" mode,
   # regardless of whether the world is created or already exists.
   spawn:
-    x: 7
+    x: 7.5
     y: 70
-    z: 7
+    z: 7.5
     yaw: 0
     pitch: 0
 

@@ -41,16 +41,19 @@ public class LimboWorldManager {
             return null;
         }
 
-        int spawnX = (int) plugin.getConfig().getDouble("fixed.spawn.x", 7);
-        int spawnY = (int) plugin.getConfig().getDouble("fixed.spawn.y", 70);
-        int spawnZ = (int) plugin.getConfig().getDouble("fixed.spawn.z", 7);
+        double spawnX = plugin.getConfig().getDouble("fixed.spawn.x", 7.5);
+        double spawnY = plugin.getConfig().getDouble("fixed.spawn.y", 70);
+        double spawnZ = plugin.getConfig().getDouble("fixed.spawn.z", 7.5);
         float spawnYaw = (float) plugin.getConfig().getDouble("fixed.spawn.yaw", 0);
         float spawnPitch = (float) plugin.getConfig().getDouble("fixed.spawn.pitch", 0);
         int platformRadius = plugin.getConfig().getInt("fixed.platform-radius", 1);
+        int blockX = (int) Math.floor(spawnX);
+        int blockY = (int) Math.floor(spawnY);
+        int blockZ = (int) Math.floor(spawnZ);
 
         WorldCreator worldCreator = new WorldCreator(worldName);
         worldCreator.environment(World.Environment.NORMAL);
-        worldCreator.generator(new VoidWorldGenerator(spawnX, spawnY - 1, spawnZ, platformRadius));
+        worldCreator.generator(new VoidWorldGenerator(blockX, blockY - 1, blockZ, platformRadius));
         worldCreator.generateStructures(false);
 
         world = plugin.getServer().createWorld(worldCreator);
@@ -59,7 +62,7 @@ public class LimboWorldManager {
             return null;
         }
 
-        Location spawnLocation = new Location(world, spawnX + 0.5, spawnY, spawnZ + 0.5, spawnYaw, spawnPitch);
+        Location spawnLocation = new Location(world, spawnX, spawnY, spawnZ, spawnYaw, spawnPitch);
 
         ReflectionUtil.setSpawnLocation(world, spawnLocation);
         LimboWorldConfigurator.configure(world);

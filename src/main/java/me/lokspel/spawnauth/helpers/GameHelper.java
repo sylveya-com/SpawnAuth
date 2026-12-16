@@ -31,9 +31,9 @@ public class GameHelper {
                 if (world == null) return null;
                 authSpawnLocation = new Location(
                         world,
-                        plugin.getConfig().getDouble("fixed.spawn.x", 7) + 0.5,
+                        plugin.getConfig().getDouble("fixed.spawn.x", 7.5),
                         plugin.getConfig().getDouble("fixed.spawn.y", 70),
-                        plugin.getConfig().getDouble("fixed.spawn.z", 7) + 0.5,
+                        plugin.getConfig().getDouble("fixed.spawn.z", 7.5),
                         (float) plugin.getConfig().getDouble("fixed.spawn.yaw", 0),
                         (float) plugin.getConfig().getDouble("fixed.spawn.pitch", 0)
                 );
